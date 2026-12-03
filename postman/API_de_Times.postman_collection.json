@@ -1,0 +1,352 @@
+{
+  "info": {
+    "_postman_id": "a5f3d585-332d-4c55-b10c-4a31629ad933",
+    "name": "API de Times",
+    "description": "Coleção Postman (v2.1) alinhada à camada Service de Times (pesquisar, buscar, criar, substituir, atualizar, remover e estatisticas) e às regras de negócio do projeto.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Listar times (pesquisar)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/times",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Listar times com filtros e paginação (pesquisar)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/times?busca=Flamengo&cidade=Rio de Janeiro&pontosMin=10&pontosMax=100&ativo=true&ordem=pontos&direcao=desc&pagina=1&limite=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times"
+          ],
+          "query": [
+            {
+              "key": "busca",
+              "value": "Flamengo"
+            },
+            {
+              "key": "cidade",
+              "value": "Rio de Janeiro"
+            },
+            {
+              "key": "pontosMin",
+              "value": "10"
+            },
+            {
+              "key": "pontosMax",
+              "value": "100"
+            },
+            {
+              "key": "ativo",
+              "value": "true"
+            },
+            {
+              "key": "ordem",
+              "value": "pontos"
+            },
+            {
+              "key": "direcao",
+              "value": "desc"
+            },
+            {
+              "key": "pagina",
+              "value": "1"
+            },
+            {
+              "key": "limite",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Estatísticas dos times (estatisticas)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/times/estatisticas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times",
+            "estatisticas"
+          ]
+        },
+        "description": "Retorna total e totalPontos calculados no service."
+      }
+    },
+    {
+      "name": "Buscar time por ID (buscar)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/times/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times",
+            "1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Buscar time inexistente (teste 404 - garantirEncontrado)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/times/999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times",
+            "999999"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Criar time (criar)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/times",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Botafogo\",\n  \"cidade\": \"Rio de Janeiro\",\n  \"fundacao\": 1904,\n  \"pontos\": 62,\n  \"ativo\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Aplica validarPontos, garantirNomeDisponivel e defaults pontos ?? 0 e ativo ?? true no service."
+      }
+    },
+    {
+      "name": "Criar time com nome duplicado (teste 409 - garantirNomeDisponivel)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/times",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Botafogo\",\n  \"cidade\": \"Rio de Janeiro\",\n  \"fundacao\": 1904,\n  \"pontos\": 50,\n  \"ativo\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Criar time com pontos negativos (teste 422 - validarPontos)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/times",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Time Pontos Negativos\",\n  \"cidade\": \"São Paulo\",\n  \"fundacao\": 1950,\n  \"pontos\": -5,\n  \"ativo\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Substituir time (substituir - PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/times/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times",
+            "1"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Flamengo\",\n  \"cidade\": \"Rio de Janeiro\",\n  \"fundacao\": 1895,\n  \"pontos\": 68,\n  \"ativo\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Atualizar pontos do time (atualizar - PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/times/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times",
+            "1"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pontos\": 70\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Desativar time para exclusão (atualizar - PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/times/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times",
+            "1"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ativo\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Tentar remover time ativo (teste 409 - remover)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/times/2",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times",
+            "2"
+          ]
+        },
+        "description": "Bloqueia exclusão se o time estiver ativo (409 Conflict)."
+      }
+    },
+    {
+      "name": "Remover time inativo (remover - DELETE)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/times/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "times",
+            "1"
+          ]
+        },
+        "description": "Remove o time após desativar (ativo: false). Esperado: 204 No Content."
+      }
+    }
+  ]
+}

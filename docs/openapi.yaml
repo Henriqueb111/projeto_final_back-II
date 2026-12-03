@@ -1,0 +1,354 @@
+openapi: 3.0.3
+
+info:
+  title: API de Times e Categorias
+  version: 1.0.0
+  description: API RESTful para cadastro e consulta de times e categorias.
+
+servers:
+  - url: http://localhost:3000
+    description: Desenvolvimento
+
+tags:
+  - name: Times
+    description: Cadastro e consulta de times
+  - name: Categorias
+    description: Cadastro e consulta de categorias
+
+components:
+  schemas:
+    Time:
+      type: object
+      required: [id, nome, cidade, fundacao, pontos, ativo]
+      properties:
+        id: { type: integer, readOnly: true, example: 1 }
+        nome: { type: string, example: Flamengo }
+        cidade: { type: string, example: Rio de Janeiro }
+        fundacao: { type: integer, example: 1895 }
+        pontos: { type: integer, minimum: 0, example: 68 }
+        ativo: { type: boolean, example: true }
+
+    TimeNovo:
+      type: object
+      required: [nome, cidade, fundacao]
+      properties:
+        nome: { type: string, example: Botafogo }
+        cidade: { type: string, example: Rio de Janeiro }
+        fundacao: { type: integer, example: 1904 }
+        pontos: { type: integer, minimum: 0, default: 0, example: 62 }
+        ativo: { type: boolean, default: true, example: true }
+
+    TimeParcial:
+      type: object
+      properties:
+        nome: { type: string }
+        cidade: { type: string }
+        fundacao: { type: integer, example: 1910 }
+        pontos: { type: integer, minimum: 0, example: 55 }
+        ativo: { type: boolean, example: false }
+
+    PaginaTimes:
+      type: object
+      properties:
+        dados:
+          type: array
+          items: { $ref: '#/components/schemas/Time' }
+        total: { type: integer, example: 6 }
+        pagina: { type: integer, example: 1 }
+        limite: { type: integer, example: 10 }
+
+    Categoria:
+      type: object
+      required: [id, nome]
+      properties:
+        id: { type: integer, readOnly: true, example: 1 }
+        nome: { type: string, example: Série A }
+
+    CategoriaNova:
+      type: object
+      required: [nome]
+      properties:
+        nome: { type: string, example: Série B }
+
+    CategoriaParcial:
+      type: object
+      properties:
+        nome: { type: string, example: Série C }
+
+    PaginaCategorias:
+      type: object
+      properties:
+        dados:
+          type: array
+          items: { $ref: '#/components/schemas/Categoria' }
+        total: { type: integer, example: 4 }
+        pagina: { type: integer, example: 1 }
+        limite: { type: integer, example: 10 }
+
+    Erro:
+      type: object
+      required: [erro]
+      properties:
+        erro: { type: string, example: Time não encontrado }
+
+  parameters:
+    IdRecurso:
+      in: path
+      name: id
+      required: true
+      description: Identificador do recurso
+      schema: { type: integer, minimum: 1, example: 1 }
+
+  responses:
+    RequisicaoInvalida:
+      description: Parâmetro malformado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+
+    NaoEncontrado:
+      description: Recurso não encontrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+
+    Conflito:
+      description: Conflito com regra de negócio (nome duplicado ou remoção de time ativo)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+
+    TipoNaoSuportado:
+      description: O corpo não foi enviado como application/json
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+
+    EntidadeInvalida:
+      description: Corpo com campos ausentes ou de tipo inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+
+paths:
+  /times:
+    get:
+      tags: [Times]
+      operationId: listarTimes
+      summary: Lista os times, com filtros e paginação
+      parameters:
+        - { in: query, name: busca, schema: { type: string } }
+        - { in: query, name: cidade, schema: { type: string } }
+        - { in: query, name: pontosMin, schema: { type: integer, minimum: 0 } }
+        - { in: query, name: pontosMax, schema: { type: integer, minimum: 0 } }
+        - { in: query, name: ativo, schema: { type: boolean } }
+        - { in: query, name: ordem, schema: { type: string, enum: [nome, cidade, fundacao, pontos] } }
+        - { in: query, name: direcao, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+      responses:
+        '200':
+          description: Página de times
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaTimes' }
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+
+    post:
+      tags: [Times]
+      operationId: criarTime
+      summary: Cria um time (nome deve ser único e pontos >= 0)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TimeNovo' }
+      responses:
+        '201':
+          description: Time criado
+          headers:
+            Location:
+              description: URI do novo time
+              schema: { type: string, example: /times/7 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Time' }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '415': { $ref: '#/components/responses/TipoNaoSuportado' }
+        '422': { $ref: '#/components/responses/EntidadeInvalida' }
+
+  /times/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdRecurso'
+
+    get:
+      tags: [Times]
+      operationId: buscarTime
+      summary: Busca um time pelo id
+      responses:
+        '200':
+          description: Time encontrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Time' }
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+    put:
+      tags: [Times]
+      operationId: substituirTime
+      summary: Substitui um time por completo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TimeNovo' }
+      responses:
+        '200':
+          description: Time substituído
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Time' }
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '415': { $ref: '#/components/responses/TipoNaoSuportado' }
+        '422': { $ref: '#/components/responses/EntidadeInvalida' }
+
+    patch:
+      tags: [Times]
+      operationId: atualizarTime
+      summary: Atualiza parte de um time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TimeParcial' }
+      responses:
+        '200':
+          description: Time atualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Time' }
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '415': { $ref: '#/components/responses/TipoNaoSuportado' }
+        '422': { $ref: '#/components/responses/EntidadeInvalida' }
+
+    delete:
+      tags: [Times]
+      operationId: removerTime
+      summary: Remove um time (apenas times inativos podem ser removidos)
+      responses:
+        '204':
+          description: Time removido (sem corpo)
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /categorias:
+    get:
+      tags: [Categorias]
+      operationId: listarCategorias
+      summary: Lista as categorias, com filtro opcional e paginação
+      parameters:
+        - { in: query, name: nomeComecaCom, schema: { type: string } }
+        - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+      responses:
+        '200':
+          description: Página de categorias
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaCategorias' }
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+
+    post:
+      tags: [Categorias]
+      operationId: criarCategoria
+      summary: Cria uma categoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoriaNova' }
+      responses:
+        '201':
+          description: Categoria criada
+          headers:
+            Location:
+              description: URI da nova categoria
+              schema: { type: string, example: /categorias/5 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categoria' }
+        '415': { $ref: '#/components/responses/TipoNaoSuportado' }
+        '422': { $ref: '#/components/responses/EntidadeInvalida' }
+
+  /categorias/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdRecurso'
+
+    get:
+      tags: [Categorias]
+      operationId: buscarCategoria
+      summary: Busca uma categoria pelo id
+      responses:
+        '200':
+          description: Categoria encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categoria' }
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+    put:
+      tags: [Categorias]
+      operationId: substituirCategoria
+      summary: Substitui uma categoria por completo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoriaNova' }
+      responses:
+        '200':
+          description: Categoria substituída
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categoria' }
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '415': { $ref: '#/components/responses/TipoNaoSuportado' }
+        '422': { $ref: '#/components/responses/EntidadeInvalida' }
+
+    patch:
+      tags: [Categorias]
+      operationId: atualizarCategoria
+      summary: Atualiza parte de uma categoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoriaParcial' }
+      responses:
+        '200':
+          description: Categoria atualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categoria' }
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '415': { $ref: '#/components/responses/TipoNaoSuportado' }
+        '422': { $ref: '#/components/responses/EntidadeInvalida' }
+
+    delete:
+      tags: [Categorias]
+      operationId: removerCategoria
+      summary: Remove uma categoria
+      responses:
+        '204':
+          description: Categoria removida (sem corpo)
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
